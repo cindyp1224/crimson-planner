@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crimson Planner - 대학생 학업 및 일정 관리</title>
+  <!-- Google Fonts: Outfit (English numbers) & Noto Sans KR (Korean) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- CSS Link -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Left Panel: Sidebar Dashboard (Stats, Profile, Add button) -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-area">
+          <span class="logo-icon">🐯</span>
+          <h1>Crimson Planner</h1>
+        </div>
+        <p class="subtitle">고려대학교 학업 및 일정 관리</p>
+      </div>
+
+      <!-- User Greeting -->
+      <div class="profile-card" id="profile-card-container">
+        <div class="avatar" id="profile-avatar">KU</div>
+        <div class="user-info">
+          <div class="profile-meta-top">
+            <h3 id="profile-name">고대생</h3>
+            <span class="grade-badge" id="profile-grade">3학년</span>
+          </div>
+          <p class="school-dept" id="profile-school-dept">고려대학교 중어중문학과</p>
+          <p id="current-time-display">2026년 06월 17일 수요일</p>
+        </div>
+        <button class="profile-edit-btn" id="edit-profile-btn" title="프로필 설정">
+          <i data-lucide="settings"></i>
+        </button>
+      </div>
+
+      <!-- Visual Progress Widget -->
+      <div class="progress-widget">
+        <div class="widget-header">
+          <span>학업 진행률</span>
+          <span class="percentage-val" id="progress-percentage">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar" id="progress-bar-fill"></div>
+        </div>
+        <div class="progress-stats">
+          <div class="stat-item">
+            <span class="stat-num" id="total-count">0</span>
+            <span class="stat-label">전체 할일</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" id="completed-count" style="color: #4ade80;">0</span>
+            <span class="stat-label">완료됨</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" id="pending-count" style="color: #fb7185;">0</span>
+            <span class="stat-label">진행중</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Button -->
+      <button class="btn btn-primary add-task-trigger" id="open-add-modal-btn">
+        <i data-lucide="plus"></i>
+        <span>새 일정 / 과제 추가</span>
+      </button>
+      
+      <!-- Quick Info / Tip -->
+      <div class="tip-box">
+        <i data-lucide="info" class="tip-icon"></i>
+        <p>마감일이 임박한 일정은 <span class="highlight">D-Day</span>로 시각화되어 리스트 상단에 고정됩니다. 제때 마쳐서 완주의 즐거움을 느껴보세요!</p>
+      </div>
+    </aside>
+
+    <!-- Right Panel: Main Content Area -->
+    <main class="main-content">
+      <header class="main-header">
+        <div class="search-and-filter">
+          <!-- Filter Tabs -->
+          <div class="filter-tabs">
+            <button class="tab-btn active" data-filter="all">전체</button>
+            <button class="tab-btn" data-filter="active">진행 중</button>
+            <button class="tab-btn" data-filter="completed">완료됨</button>
+          </div>
+          
+          <!-- Sorting Control -->
+          <div class="sorting-controls">
+            <label for="sort-select"><i data-lucide="sliders-horizontal" class="sort-icon"></i> 정렬:</label>
+            <select id="sort-select" class="custom-select">
+              <option value="deadline-asc" selected>마감일 임박순</option>
+              <option value="importance-desc">중요도 높은순</option>
+              <option value="title-asc">제목 사전순</option>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <!-- Task Grid/List Container -->
+      <div class="task-list-wrapper">
+        <div class="task-grid" id="task-grid-container">
+          <!-- Dynamic Task Cards will be rendered here -->
+        </div>
+        
+        <!-- Empty State View -->
+        <div class="empty-state" id="empty-state-view">
+          <div class="empty-icon-container">
+            <i data-lucide="calendar-check" class="empty-icon"></i>
+          </div>
+          <h3>등록된 일정이 없습니다</h3>
+          <p>새로운 일정이나 과제를 추가하여 똑똑하게 학기를 관리해 보세요.</p>
+          <button class="btn btn-secondary add-task-trigger">첫 할일 등록하기</button>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Slide-in Modal Drawer for Add / Edit Task -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal-content glassmorphism">
+      <div class="modal-header">
+        <h2 id="modal-title">새로운 할일 추가</h2>
+        <button class="close-btn" id="close-modal-btn">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      
+      <form id="task-form" class="modal-form">
+        <!-- Hidden input for task ID during edits -->
+        <input type="hidden" id="task-id">
+
+        <!-- Title -->
+        <div class="form-group">
+          <label for="task-title">일정 / 과제 제목</label>
+          <input type="text" id="task-title" placeholder="예: 중국어학개론 보고서 제출" required autocomplete="off">
+        </div>
+
+        <!-- Subject Select & Direct Input -->
+        <div class="form-group">
+          <label for="task-subject">과목 및 분류</label>
+          <div class="subject-input-group">
+            <select id="task-subject-select" class="custom-select">
+              <option value="">-- 직접 입력 또는 선택 --</option>
+              <option value="중어중문학과">중어중문학과 (전공)</option>
+              <option value="중국어학개론">중국어학개론</option>
+              <option value="중국문학사">중국문학사</option>
+              <option value="교양영어">교양영어</option>
+              <option value="일반대학원">대학원 / 연구</option>
+              <option value="개인 일정">개인 일정</option>
+              <option value="동아리/학생회">동아리 / 학생회</option>
+            </select>
+            <input type="text" id="task-subject-custom" placeholder="직접 과목명을 입력하세요">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <!-- Deadline Date -->
+          <div class="form-group">
+            <label for="task-deadline">마감일 선택</label>
+            <input type="date" id="task-deadline" required>
+          </div>
+
+          <!-- Importance Level -->
+          <div class="form-group">
+            <label for="task-importance">중요도</label>
+            <select id="task-importance" class="custom-select" required>
+              <option value="high">상 (긴급/중요)</option>
+              <option value="medium" selected>중 (보통)</option>
+              <option value="low">하 (여유로움)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" id="cancel-modal-btn">취소</button>
+          <button type="submit" class="btn btn-primary" id="save-task-btn">
+            <i data-lucide="save"></i>
+            <span>저장하기</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Slide-in Modal Drawer for Edit Profile -->
+  <div class="modal-overlay" id="profile-modal">
+    <div class="modal-content glassmorphism">
+      <div class="modal-header">
+        <h2>학생 프로필 설정</h2>
+        <button class="close-btn" id="close-profile-modal-btn">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      
+      <form id="profile-form" class="modal-form">
+        <!-- School Name -->
+        <div class="form-group">
+          <label for="profile-school-input">학교</label>
+          <input type="text" id="profile-school-input" placeholder="예: 고려대학교" required autocomplete="off">
+        </div>
+
+        <!-- Department Name -->
+        <div class="form-group">
+          <label for="profile-dept-input">학과 / 전공</label>
+          <input type="text" id="profile-dept-input" placeholder="예: 중어중문학과" required autocomplete="off">
+        </div>
+
+        <div class="form-row">
+          <!-- Student Name -->
+          <div class="form-group">
+            <label for="profile-name-input">이름</label>
+            <input type="text" id="profile-name-input" placeholder="예: 홍길동" required autocomplete="off">
+          </div>
+
+          <!-- Grade Level -->
+          <div class="form-group">
+            <label for="profile-grade-input">학년</label>
+            <select id="profile-grade-input" class="custom-select" required>
+              <option value="1학년">1학년</option>
+              <option value="2학년">2학년</option>
+              <option value="3학년">3학년</option>
+              <option value="4학년">4학년</option>
+              <option value="5학년이상">5학년 이상</option>
+              <option value="대학원생">대학원생</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" id="cancel-profile-modal-btn">취소</button>
+          <button type="submit" class="btn btn-primary" id="save-profile-btn">
+            <i data-lucide="save"></i>
+            <span>저장하기</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Dialog -->
+  <div class="confirm-dialog-overlay" id="confirm-delete-dialog">
+    <div class="confirm-dialog-content glassmorphism">
+      <div class="dialog-header">
+        <h3>일정 삭제</h3>
+      </div>
+      <div class="dialog-body">
+        <p>선택하신 일정을 정말로 삭제하시겠습니까? 삭제된 일정은 복구할 수 없습니다.</p>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" id="confirm-cancel-btn">취소</button>
+        <button class="btn btn-danger" id="confirm-delete-btn">삭제하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS Link -->
+  <script src="app.js"></script>
+  <script>
+    // Initialize Lucide Icons on load
+    lucide.createIcons();
+  </script>
+</body>
+</html>
